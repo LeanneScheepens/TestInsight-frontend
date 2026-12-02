@@ -1,8 +1,10 @@
-import Dashboard from "./features/dashboard/Dashboard";
+import Dashboard from "./features/dashboard/DashboardPage";
+import TestOverview from "./features/testOverview/TestOverviewPage";
 
 function App() {
   return (
-    <Dashboard />
+    <TestOverview />
+    // <Dashboard />
   );
 }
 

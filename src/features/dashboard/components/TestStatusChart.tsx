@@ -1,7 +1,8 @@
 import Card from "../../common/components/Card";
-import { useFetchData } from "../hooks/useFetchData";
-import { getLatestTestStatusCounts } from "../services/TestResultService";
+import { useFetchData } from "../../common/hooks/useFetchData";
+import { getLatestTestStatusCounts } from "../services/TestStatusService";
 import type { TestStatusCount } from "../types/TestStatusCount";
+import {STATUS_COLORS} from "../../common/constants/statusColors";
 
 import {
     PieChart,
@@ -10,15 +11,6 @@ import {
     ResponsiveContainer
 } from "recharts";
 
-const STATUS_COLORS: Record<string, string> = {
-    PASSED: "var(--color-passed)",
-    FAILED: "var(--color-failed)",
-    SKIPPED: "var(--color-skipped)",
-    PENDING: "var(--color-pending)",
-    UNDEFINED: "var(--color-undefined)",
-    AMBIGUOUS: "var(--color-ambiguous)",
-    UNKNOWN: "var(--color-unknown)"
-};
 
 export default function TestStatusChart() {
 
@@ -51,24 +43,16 @@ export default function TestStatusChart() {
             : 0
     }));
 
-    return (
-        <Card>
-
-            {/* Header */}
-            <div className="flex justify-between items-start gap-4 mb-6">
-                <div>
-                    <h2>Test status overview</h2>
-
-                    <p className="mt-2">
-                        Latest execution per test case
-                    </p>
-                </div>
-
-                <span className="text-muted whitespace-nowrap">
-                    {totalTests.toLocaleString("en-US")} total
-                </span>
-            </div>
-
+   return (
+    <Card
+        title="Test status overview"
+        description="Latest execution per test case"
+        headerAction={
+            <span className="text-muted whitespace-nowrap">
+                {totalTests.toLocaleString("en-US")} total
+            </span>
+        }
+    >
             {/* Chart and legend */}
             <div className="flex flex-wrap items-center justify-between gap-6">
 
