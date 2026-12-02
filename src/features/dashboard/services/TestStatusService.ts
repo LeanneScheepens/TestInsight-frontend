@@ -4,7 +4,7 @@ import type { TestStatusTrend } from "../types/TestStatusTrend";
 
 export async function getLatestTestStatusCounts(): Promise<TestStatusCount[]> {
 
-    const response = await fetch( `${API_BASE_URL}/testresults/latest`);
+    const response = await fetch( `${API_BASE_URL}/testresults/latestStatus`);
 
     if (!response.ok) {
         throw new Error("Failed to fetch test results");
@@ -21,3 +21,4 @@ export async function getStatusTrendCount(): Promise<TestStatusTrend[]> {
     }
     return response.json();
 }
+

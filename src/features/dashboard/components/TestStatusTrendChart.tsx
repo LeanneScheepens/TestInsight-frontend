@@ -1,7 +1,8 @@
 import Card from "../../common/components/Card";
-import { useFetchData } from "../hooks/useFetchData";
-import { getStatusTrendCount } from "../services/TestResultService";
+import { useFetchData } from "../../common/hooks/useFetchData";
+import { getStatusTrendCount } from "../services/TestStatusService";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
+import {STATUS_COLORS} from "../../common/constants/statusColors";
 
 import {
     LineChart,
@@ -12,16 +13,6 @@ import {
     Tooltip,
     ResponsiveContainer
 } from "recharts";
-
-const STATUS_COLORS: Record<string, string> = {
-    PASSED: "var(--color-passed)",
-    FAILED: "var(--color-failed)",
-    SKIPPED: "var(--color-skipped)",
-    PENDING: "var(--color-pending)",
-    UNDEFINED: "var(--color-undefined)",
-    AMBIGUOUS: "var(--color-ambiguous)",
-    UNKNOWN: "var(--color-unknown)"
-};
 
 export default function TestStatusTrendChart() {
 
@@ -90,22 +81,11 @@ export default function TestStatusTrendChart() {
 
 
     
-    return (
-        <Card>
-
-            {/* Header */}
-            <div className="flex justify-between items-start gap-4 mb-6">
-
-                <div>
-                    <h2>Status trend over time</h2>
-
-                    <p className="mt-2">
-                        Daily test results
-                    </p>
-                </div>
-
-
-            </div>
+   return (
+    <Card
+        title="Status trend over time"
+        description="Daily test results"
+    >
 
             {/* Custom legend */}
             <div className="flex flex-wrap items-center gap-6 mb-6">
