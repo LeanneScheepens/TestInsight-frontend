@@ -1,10 +1,16 @@
+import { useCallback } from "react";
+import type { ColumnDef } from "@tanstack/react-table";
+
 import Card from "../../common/components/Card";
 import DataTable from "../../common/components/DataTable";
+import { STATUS_COLORS } from "../../common/constants/statusColors";
 import { useFetchData } from "../../common/hooks/useFetchData";
-import {STATUS_COLORS} from "../../common/constants/statusColors";
 import { getLatestTestResults } from "../services/TestResultService";
-import type { ColumnDef } from "@tanstack/react-table";
 import type { TestOverview } from "../types/TestOverview";
+
+type TestResultTableProps = {
+    applicationId: number | null;
+};
 
 const columns: ColumnDef<TestOverview>[] = [
     {
@@ -14,11 +20,11 @@ const columns: ColumnDef<TestOverview>[] = [
             <span className="font-semibold text-primary">
                 {row.original.testName}
             </span>
-        )
+        ),
     },
     {
         accessorKey: "application",
-        header: "Application"
+        header: "Application",
     },
     {
         accessorKey: "status",
@@ -27,28 +33,26 @@ const columns: ColumnDef<TestOverview>[] = [
             <span
                 className="font-semibold"
                 style={{
-                    color: STATUS_COLORS[row.original.status]
-                        ?? STATUS_COLORS.UNKNOWN
+                    color: STATUS_COLORS[row.original.status] ?? STATUS_COLORS.UNKNOWN,
                 }}
             >
                 {row.original.status}
             </span>
-        )
+        ),
     },
     {
         accessorKey: "executedAt",
         header: "Execution date / time",
-        cell: ({ row }) =>
-            new Date(row.original.executedAt).toLocaleString()
+        cell: ({ row }) => new Date(row.original.executedAt).toLocaleString(),
     },
     {
         accessorKey: "sourceType",
-        header: "Source"
+        header: "Source",
     },
     {
         id: "historicalResult",
         header: "Historical result",
-        accessorFn: row =>
+        accessorFn: (row) =>
             Number(row.totalCount) > 0
                 ? Number(row.notPassedCount) / Number(row.totalCount)
                 : 0,
@@ -56,17 +60,17 @@ const columns: ColumnDef<TestOverview>[] = [
             <span>
                 {row.original.notPassedCount} of {row.original.totalCount}
             </span>
-        )
-    }
+        ),
+    },
 ];
 
-const EMPTY_RESULTS: TestOverview[] = [];
-
-export default function TestResultTable() {
-
-    const { data, loading, error } = useFetchData<TestOverview>(
-        getLatestTestResults
+export default function TestResultTable({ applicationId }: TestResultTableProps) {
+    const fetchTestResults = useCallback(
+        () => getLatestTestResults(applicationId),
+        [applicationId]
     );
+
+    const { data, loading, error } = useFetchData<TestOverview>(fetchTestResults);
 
     return (
         <Card title="Test results">
@@ -76,7 +80,7 @@ export default function TestResultTable() {
                 <p>Failed to load test results.</p>
             ) : (
                 <DataTable<TestOverview>
-                    data={data ?? EMPTY_RESULTS}
+                    data={data}
                     columns={columns}
                     pageSize={10}
                 />

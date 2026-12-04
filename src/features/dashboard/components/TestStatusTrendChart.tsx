@@ -3,6 +3,7 @@ import { useFetchData } from "../../common/hooks/useFetchData";
 import { getStatusTrendCount } from "../services/TestStatusService";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
+import { useCallback } from "react";
 
 import {
     LineChart,
@@ -14,12 +15,19 @@ import {
     ResponsiveContainer
 } from "recharts";
 
-export default function TestStatusTrendChart() {
+type TestStatusChartProps = {
+    applicationId: number | null;
+};
 
-    const { data: testStatusTrends, loading, error } =
-        useFetchData<TestStatusTrend>(getStatusTrendCount);
+export default function TestStatusTrendChart({ applicationId }: TestStatusChartProps) {
 
-        console.log("Backend data:", testStatusTrends);
+    const fetchStatusTrends = useCallback(
+    () => getStatusTrendCount(applicationId),
+    [applicationId]
+);
+
+const { data: testStatusTrends, loading, error } =
+    useFetchData<TestStatusTrend>(fetchStatusTrends);
 
     if (loading) {
         return <Card>Loading test results...</Card>;
@@ -68,6 +76,34 @@ export default function TestStatusTrendChart() {
         .sort((a, b) =>
             String(a.date).localeCompare(String(b.date))
         );
+
+    const lineWidths: Record<string, number> = {};
+
+for (let i = statuses.length - 1; i >= 0; i--) {
+    const status = statuses[i];
+    let width = 2;
+
+    for (const otherStatus of statuses.slice(i + 1)) {
+        const overlaps = chartData.some((day, index) => {
+            if (index === 0) return false;
+
+            const previousDay = chartData[index - 1];
+
+            return (
+                Number(previousDay[status]) > 0 &&
+                Number(day[status]) > 0 &&
+                previousDay[status] === previousDay[otherStatus] &&
+                day[status] === day[otherStatus]
+            );
+        });
+
+        if (overlaps) {
+            width = Math.max(width, lineWidths[otherStatus] + 2);
+        }
+    }
+
+    lineWidths[status] = width;
+}
 
     // Get the first execution timestamp of each day.
     const uniqueDates = chartData
@@ -209,7 +245,10 @@ export default function TestStatusTrendChart() {
                                 }
                                 stroke={STATUS_COLORS[status]
                                     ?? "var(--color-muted)"}
-                                strokeWidth={3}
+                                strokeWidth={lineWidths[status]}
+                                style={{
+                                 filter: "drop-shadow(0 -0.5px 0 white) drop-shadow(0 0.5px 0 white)",
+                        }}
                                 dot={false}
                             />
                         ))}

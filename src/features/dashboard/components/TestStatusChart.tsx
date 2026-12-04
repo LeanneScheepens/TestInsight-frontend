@@ -3,6 +3,8 @@ import { useFetchData } from "../../common/hooks/useFetchData";
 import { getLatestTestStatusCounts } from "../services/TestStatusService";
 import type { TestStatusCount } from "../types/TestStatusCount";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
+import { useCallback } from "react";
+
 
 import {
     PieChart,
@@ -11,12 +13,19 @@ import {
     ResponsiveContainer
 } from "recharts";
 
+type TestStatusChartProps = {
+    applicationId: number | null;
+};
 
-export default function TestStatusChart() {
+export default function TestStatusChart({applicationId}: TestStatusChartProps) {
 
-    const { data: testStatusCounts, loading, error } =
-        useFetchData<TestStatusCount>(getLatestTestStatusCounts);
+const fetchStatusCounts = useCallback(
+    () => getLatestTestStatusCounts(applicationId),
+    [applicationId]
+);
 
+const { data: testStatusCounts, loading, error } =
+    useFetchData<TestStatusCount>(fetchStatusCounts);
     if (loading) {
         return <Card>Loading test results...</Card>;
     }
