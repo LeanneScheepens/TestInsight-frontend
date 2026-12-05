@@ -5,17 +5,29 @@ import TestOverview from "./features/testOverview/TestOverviewPage";
 import { useFetchData } from "./features/common/hooks/useFetchData";
 import { getApplications } from "./features/common/services/FilterService";
 import Sidebar from "./features/common/components/Sidebar";
+import type { DateRange } from "./features/common/types/TestResultDateRange";
 
 
 function App() {
   const [applicationId, setApplicationId] = useState<number | null>(null);
+  const [dateRange, setDateRange] = useState<DateRange>({
+    from: "",
+    to: "",
+});
+
   const { data: applications, error } = useFetchData(getApplications);
+  
 
     const applicationFilter = {
         applications,
         applicationId,
         onApplicationChange: setApplicationId,
     };
+
+    const dateFilter = {
+    dateRange,
+    onDateRangeChange: setDateRange,
+};
 
 return (
     <div className="flex min-h-screen">
@@ -28,11 +40,11 @@ return (
                 <Route path="/" element={<Navigate to="/test-results" replace />} />
                 <Route
                     path="/dashboard"
-                    element={<Dashboard applicationFilter={applicationFilter} />}
+                    element={<Dashboard applicationFilter={applicationFilter} dateFilter={dateFilter} />}
                 />
                 <Route
                     path="/test-results"
-                    element={<TestOverview applicationFilter={applicationFilter} />}
+                    element={<TestOverview applicationFilter={applicationFilter} dateFilter={dateFilter} />}
                 />
             </Routes>
         </main>

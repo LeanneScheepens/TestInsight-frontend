@@ -1,21 +1,25 @@
 import TestResultTable from "../testOverview/components/TestResultTable";
-import { FilterBar } from "../common/components/FilterBarProps";
-import type { ApplicationBarProps } from "../common/types/FilterBarProps";
+import { FilterBar } from "../common/components/FilterBar";
+import type { ApplicationDisplayer } from "../common/types/FilterBarProps";
+import type { DateRangeFilterProps } from "../common/types/TestResultDateRange";
 
 type TestOverviewPageProps = {
-    applicationFilter: ApplicationBarProps;
+    applicationFilter: ApplicationDisplayer;
+    dateFilter: DateRangeFilterProps;
 };
 
-export default function TestOverviewPage({ applicationFilter }: TestOverviewPageProps) {
+export default function TestOverviewPage({ applicationFilter, dateFilter }: TestOverviewPageProps) {
+    const {applicationId} = applicationFilter;
+
     return (
         <div className="flex flex-col gap-6 p-6">
             <div>
                 <h1>Test overview</h1>
-                <FilterBar {...applicationFilter} />
+                <FilterBar {...applicationFilter} dateFilter={dateFilter}/>
                 <p>View and analyse all test results.</p>
             </div>
 
-            <TestResultTable applicationId={applicationFilter.applicationId} />
+            <TestResultTable applicationId={applicationId} dateRange={dateFilter.dateRange} />
         </div>
     );
 }

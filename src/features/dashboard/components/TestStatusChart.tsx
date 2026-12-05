@@ -12,17 +12,21 @@ import {
     Tooltip,
     ResponsiveContainer
 } from "recharts";
+import type { DateRange } from "../../common/types/TestResultDateRange";
 
 type TestStatusChartProps = {
     applicationId: number | null;
+   dateRange: DateRange;
 };
 
-export default function TestStatusChart({applicationId}: TestStatusChartProps) {
+export default function TestStatusChart({applicationId, dateRange}: TestStatusChartProps) {
 
-const fetchStatusCounts = useCallback(
-    () => getLatestTestStatusCounts(applicationId),
-    [applicationId]
-);
+const { from, to } = dateRange;
+
+    const fetchStatusCounts = useCallback(
+        () => getLatestTestStatusCounts(applicationId, { from, to }),
+        [applicationId, from, to]
+    );
 
 const { data: testStatusCounts, loading, error } =
     useFetchData<TestStatusCount>(fetchStatusCounts);

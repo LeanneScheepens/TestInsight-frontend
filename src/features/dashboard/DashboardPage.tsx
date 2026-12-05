@@ -1,13 +1,15 @@
 import TestStatusChart from "./components/TestStatusChart";
 import TestStatusTrendChart from "./components/TestStatusTrendChart";
-import { FilterBar } from "../common/components/FilterBarProps";
-import type { ApplicationBarProps } from "../common/types/FilterBarProps";
+import { FilterBar } from "../common/components/FilterBar";
+import type { ApplicationDisplayer } from "../common/types/FilterBarProps";
+import type { DateRangeFilterProps } from "../common/types/TestResultDateRange";
 
 type DashboardPageProps = {
-    applicationFilter: ApplicationBarProps;
+    applicationFilter: ApplicationDisplayer;
+    dateFilter: DateRangeFilterProps;
 };
 
-export default function Dashboard({ applicationFilter }: DashboardPageProps) {
+export default function Dashboard({ applicationFilter, dateFilter }: DashboardPageProps) {
     const {applicationId} = applicationFilter;
 
 
@@ -17,11 +19,11 @@ export default function Dashboard({ applicationFilter }: DashboardPageProps) {
             <h1 className="mb-6">
                 TestInsight Dashboard
             </h1>
-            <FilterBar {...applicationFilter} />
+            <FilterBar {...applicationFilter} dateFilter={dateFilter} />
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <TestStatusChart applicationId={applicationId} />
-                <TestStatusTrendChart applicationId={applicationId} />
+                <TestStatusChart applicationId={applicationId} dateRange={dateFilter.dateRange} />
+                <TestStatusTrendChart applicationId={applicationId} dateRange={dateFilter.dateRange} />
             </div>
             
         </main>
