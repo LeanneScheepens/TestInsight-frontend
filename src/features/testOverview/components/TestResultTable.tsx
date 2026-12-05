@@ -7,9 +7,11 @@ import { STATUS_COLORS } from "../../common/constants/statusColors";
 import { useFetchData } from "../../common/hooks/useFetchData";
 import { getLatestTestResults } from "../services/TestResultService";
 import type { TestOverview } from "../types/TestOverview";
+import type { DateRange } from "../../common/types/TestResultDateRange";
 
 type TestResultTableProps = {
     applicationId: number | null;
+    dateRange: DateRange;
 };
 
 const columns: ColumnDef<TestOverview>[] = [
@@ -64,11 +66,15 @@ const columns: ColumnDef<TestOverview>[] = [
     },
 ];
 
-export default function TestResultTable({ applicationId }: TestResultTableProps) {
+
+export default function TestResultTable({ applicationId, dateRange }: TestResultTableProps) {
+    
+const { from, to } = dateRange;
+
     const fetchTestResults = useCallback(
-        () => getLatestTestResults(applicationId),
-        [applicationId]
-    );
+          () => getLatestTestResults(applicationId, { from, to }),
+          [applicationId, from, to]
+      );
 
     const { data, loading, error } = useFetchData<TestOverview>(fetchTestResults);
 
