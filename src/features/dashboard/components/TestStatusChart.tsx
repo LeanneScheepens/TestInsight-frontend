@@ -4,7 +4,7 @@ import { getLatestTestStatusCounts } from "../services/TestStatusService";
 import type { TestStatusCount } from "../types/TestStatusCount";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
 import { useCallback } from "react";
-
+import type {TestResultFilterProps} from "../../common/types/TestResultFilterTypes";
 
 import {
     PieChart,
@@ -12,14 +12,8 @@ import {
     Tooltip,
     ResponsiveContainer
 } from "recharts";
-import type { DateRange } from "../../common/types/TestResultDateRange";
 
-type TestStatusChartProps = {
-    applicationId: number | null;
-   dateRange: DateRange;
-};
-
-export default function TestStatusChart({applicationId, dateRange}: TestStatusChartProps) {
+export default function TestStatusChart({applicationId, dateRange}: TestResultFilterProps) {
 
 const { from, to } = dateRange;
 

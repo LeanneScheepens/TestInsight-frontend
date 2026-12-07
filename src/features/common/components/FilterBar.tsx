@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { getTestResultDateRange } from "../services/FilterService";
-import type { FilterBarProps } from "../types/FilterBarProps";
+import type { FilterBarProps } from "../types/TestResultFilterTypes";
 import type {
   DateRangeFilterProps,
   TestResultDateRange,
-} from "../types/TestResultDateRange";
+} from "../types/TestResultFilterTypes";
 
 export function FilterBar({
   applications,

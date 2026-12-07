@@ -1,5 +1,5 @@
 import { API_BASE_URL } from "../../common/config/apiConfig";
-import type { DateRange } from "../../common/types/TestResultDateRange";
+import type { DateRange } from "../../common/types/TestResultFilterTypes";
 import type { TestOverview } from "../types/TestOverview";
 
 export async function getLatestTestResults(

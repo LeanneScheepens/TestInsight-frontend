@@ -1,11 +1,12 @@
 import TestStatusChart from "./components/TestStatusChart";
 import TestStatusTrendChart from "./components/TestStatusTrendChart";
 import { FilterBar } from "../common/components/FilterBar";
-import type { ApplicationDisplayer } from "../common/types/FilterBarProps";
-import type { DateRangeFilterProps } from "../common/types/TestResultDateRange";
+import type { ApplicationProps } from "../common/types/TestResultFilterTypes";
+import type { DateRangeFilterProps } from "../common/types/TestResultFilterTypes";
+import NotPassedRateChart from "./components/NotPassedRateChart";
 
 type DashboardPageProps = {
-    applicationFilter: ApplicationDisplayer;
+    applicationFilter: ApplicationProps;
     dateFilter: DateRangeFilterProps;
 };
 
@@ -24,6 +25,7 @@ export default function Dashboard({ applicationFilter, dateFilter }: DashboardPa
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
                 <TestStatusChart applicationId={applicationId} dateRange={dateFilter.dateRange} />
                 <TestStatusTrendChart applicationId={applicationId} dateRange={dateFilter.dateRange} />
+                <NotPassedRateChart applicationId={applicationId} dateRange={dateFilter.dateRange} />
             </div>
             
         </main>

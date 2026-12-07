@@ -6,4 +6,5 @@ export const STATUS_COLORS: Record<string, string> = {
     UNDEFINED: "var(--color-undefined)",
     AMBIGUOUS: "var(--color-ambiguous)",
     UNKNOWN: "var(--color-unknown)"
+    
 };

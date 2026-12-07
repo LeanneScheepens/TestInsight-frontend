@@ -1,8 +1,8 @@
 import { API_BASE_URL } from "../../common/config/apiConfig";
-import type { ApplicationDisplayer } from "../types/FilterBarProps";
-import type { TestResultDateRange } from "../types/TestResultDateRange";
+import type { ApplicationProps } from "../types/TestResultFilterTypes";
+import type {TestResultDateRange} from "../types/TestResultFilterTypes";
 
-export async function getApplications(): Promise<ApplicationDisplayer["applications"]> {
+export async function getApplications(): Promise<ApplicationProps["applications"]> {
     const response = await fetch(`${API_BASE_URL}/testresults/applications`);
     if (!response.ok) {
         throw new Error("Failed to fetch applications");

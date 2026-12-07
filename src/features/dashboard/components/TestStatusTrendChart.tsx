@@ -4,7 +4,8 @@ import { getStatusTrendCount } from "../services/TestStatusService";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
 import { useCallback } from "react";
-import type { DateRange } from "../../common/types/TestResultDateRange";
+import type {TestResultFilterProps} from "../../common/types/TestResultFilterTypes";
+
 
 import {
     LineChart,
@@ -16,16 +17,10 @@ import {
     ResponsiveContainer
 } from "recharts";
 
-
-type TestStatusChartProps = {
-    applicationId: number | null;
-    dateRange: DateRange;
-};
-
 export default function TestStatusTrendChart({
     applicationId,
     dateRange,
-}: TestStatusChartProps) {
+}: TestResultFilterProps) {
     const { from, to } = dateRange;
 
     const fetchStatusTrends = useCallback(
