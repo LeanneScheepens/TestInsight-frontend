@@ -26,6 +26,11 @@
     --color-ambiguous: #e67e22;
     --color-unknown: #e5ac32;
 
+    /* Rank colors */
+    --color-rank-1: #dc2626;
+    --color-rank-2: #e67e22;
+    --color-rank-3: #3498db;
+
     /* Border radius */
     --radius-card: 20px;
 }

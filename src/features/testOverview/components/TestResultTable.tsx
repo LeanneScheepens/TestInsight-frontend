@@ -7,12 +7,8 @@ import { STATUS_COLORS } from "../../common/constants/statusColors";
 import { useFetchData } from "../../common/hooks/useFetchData";
 import { getLatestTestResults } from "../services/TestResultService";
 import type { TestOverview } from "../types/TestOverview";
-import type { DateRange } from "../../common/types/TestResultDateRange";
+import type { TestResultFilterProps } from "../../common/types/TestResultFilterTypes";
 
-type TestResultTableProps = {
-    applicationId: number | null;
-    dateRange: DateRange;
-};
 
 const columns: ColumnDef<TestOverview>[] = [
     {
@@ -67,7 +63,7 @@ const columns: ColumnDef<TestOverview>[] = [
 ];
 
 
-export default function TestResultTable({ applicationId, dateRange }: TestResultTableProps) {
+export default function TestResultTable({ applicationId, dateRange }: TestResultFilterProps) {
     
 const { from, to } = dateRange;
 

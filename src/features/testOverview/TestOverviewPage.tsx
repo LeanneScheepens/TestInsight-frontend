@@ -1,10 +1,10 @@
 import TestResultTable from "../testOverview/components/TestResultTable";
 import { FilterBar } from "../common/components/FilterBar";
-import type { ApplicationDisplayer } from "../common/types/FilterBarProps";
+import type { ApplicationProps } from "../common/types/TestResultFilterTypes";
 import type { DateRangeFilterProps } from "../common/types/TestResultDateRange";
 
 type TestOverviewPageProps = {
-    applicationFilter: ApplicationDisplayer;
+    applicationFilter: ApplicationProps;
     dateFilter: DateRangeFilterProps;
 };
 
