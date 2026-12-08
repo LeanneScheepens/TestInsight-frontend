@@ -5,8 +5,8 @@ import TestOverview from "./features/testOverview/TestOverviewPage";
 import { useFetchData } from "./features/common/hooks/useFetchData";
 import { getApplications } from "./features/common/services/FilterService";
 import Sidebar from "./features/common/components/Sidebar";
-import type { DateRange } from "./features/common/types/TestResultDateRange";
-
+import type { DateRange } from "./features/common/types/TestResultFilterTypes";
+import TestDetailPage from "./features/testDetails/TestDetailPage";
 
 function App() {
   const [applicationId, setApplicationId] = useState<number | null>(null);
@@ -45,6 +45,10 @@ return (
                 <Route
                     path="/test-results"
                     element={<TestOverview applicationFilter={applicationFilter} dateFilter={dateFilter} />}
+                />
+                <Route
+                    path="/test-details/:testResultId"
+                    element={<TestDetailPage />}
                 />
             </Routes>
         </main>

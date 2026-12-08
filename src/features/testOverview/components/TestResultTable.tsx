@@ -8,6 +8,8 @@ import { useFetchData } from "../../common/hooks/useFetchData";
 import { getLatestTestResults } from "../services/TestResultService";
 import type { TestOverview } from "../types/TestOverview";
 import type { TestResultFilterProps } from "../../common/types/TestResultFilterTypes";
+import { useNavigate } from "react-router-dom";
+
 
 
 const columns: ColumnDef<TestOverview>[] = [
@@ -73,6 +75,11 @@ const { from, to } = dateRange;
       );
 
     const { data, loading, error } = useFetchData<TestOverview>(fetchTestResults);
+    const navigate = useNavigate();
+
+    function handleRowClick(row: TestOverview){
+        navigate(`/test-details/${row.testResultId}`);
+    }
 
     return (
         <Card title="Test results">
@@ -85,6 +92,7 @@ const { from, to } = dateRange;
                     data={data}
                     columns={columns}
                     pageSize={10}
+                    onRowClick={handleRowClick}
                 />
             )}
         </Card>
