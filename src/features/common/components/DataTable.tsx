@@ -12,12 +12,14 @@ interface DataTableProps<T> {
     data: T[];
     columns: ColumnDef<T>[];
     pageSize?: number;
+    onRowClick?: (row: T) => void;
 }
 
 export default function DataTable<T>({
     data,
     columns,
-    pageSize = 10
+    pageSize = 10,
+    onRowClick,
 }: DataTableProps<T>) {
 
     const table = useReactTable({
@@ -90,6 +92,7 @@ export default function DataTable<T>({
                             table.getRowModel().rows.map(row => (
                                 <tr
                                     key={row.id}
+                                    onClick={onRowClick ? () => onRowClick(row.original) : undefined}
                                     className="border-b border-border last:border-b-0 hover:bg-background transition-colors"
                                 >
                                     {row.getVisibleCells().map(cell => (
