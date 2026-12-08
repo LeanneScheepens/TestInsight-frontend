@@ -122,9 +122,10 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                             STATUS_COLORS[execution.status] ?? STATUS_COLORS.UNKNOWN;
 
                         return (
-                            <article
+                            <Link
                                 key={execution.testResultId}
-                                className="min-w-40 shrink-0 rounded-lg border p-3"
+                                className="min-w-40 shrink-0 rounded-lg border p-3 hoover:shadow-sm"
+                                to={`/test-details/${execution.testResultId}`}
                                 style={{
                                     borderColor: statusColor,
                                     backgroundColor: `color-mix(in srgb, ${statusColor} 10%, transparent)`,
@@ -142,7 +143,7 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                                 >
                                     {formatExecutionDate(execution.executedAt)}
                                 </time>
-                            </article>
+                            </Link>
                         );
                     })}
                 </div>
