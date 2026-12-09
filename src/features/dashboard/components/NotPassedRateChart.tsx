@@ -1,4 +1,3 @@
-import { useCallback } from "react";
 import {
     CartesianGrid,
     Legend,
@@ -12,12 +11,10 @@ import {
 
 import Card from "../../common/components/Card";
 import { RANKED_COLORS } from "../../common/constants/rankedColors";
-import { useFetchData } from "../../common/hooks/useFetchData";
-import type { TestResultFilterProps } from "../../common/types/TestResultFilterTypes";
-import { getNotPassedRate } from "../services/TestStatusService";
 import type { NotPassedRate } from "../types/NotPassedRate";
 import type { MouseEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
+
 
 const LINE_COLORS = [
     RANKED_COLORS.RANKED1,
@@ -75,31 +72,12 @@ function buildChartData(tests: RankedTest[]): ChartRow[] {
         a.executedAt.localeCompare(b.executedAt)
     );
 }
-
 export default function NotPassedRateChart({
-    applicationId,
-    dateRange,
-}: TestResultFilterProps) {
-    const { from, to } = dateRange;
-
-    const fetchNotPassedRate = useCallback(
-        () => getNotPassedRate(applicationId, { from, to }),
-        [applicationId, from, to]
-    );
-
+    notPassedRates,
+}: {
+    notPassedRates: NotPassedRate[];
+}) {
     const navigate = useNavigate();
-
-
-    const { data: notPassedRates, loading, error } =
-        useFetchData<NotPassedRate>(fetchNotPassedRate);
-
-    if (loading) {
-        return <Card>Loading test results...</Card>;
-    }
-
-    if (error) {
-        return <Card>{String(error)}</Card>;
-    }
 
     if (!notPassedRates?.length) {
         return <Card>No test results available.</Card>;

@@ -36,6 +36,10 @@
 }
 
 @layer base {
+    html {
+        scrollbar-gutter: stable;
+    }
+
     body {
         @apply bg-background text-primary font-sans text-normal;
     }
@@ -54,5 +58,11 @@
 
     p {
         @apply text-secondary;
+    }
+
+    .recharts-wrapper:focus,
+    .recharts-surface:focus,
+    .recharts-sector:focus {
+        outline: none;
     }
 }
