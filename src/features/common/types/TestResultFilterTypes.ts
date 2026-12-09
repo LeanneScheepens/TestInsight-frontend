@@ -21,12 +21,15 @@ export type DateRangeFilterProps = {
 };
 
 
-/** Application options, the selected application, and its change handler */
+/** Application options, selection, loading state, error state and retry handler. */
 export type ApplicationProps = {
     applications: { id: number; name: string }[];
     applicationId: number | null;
     onApplicationChange: (applicationId: number | null) => void;
-}
+    applicationsLoading: boolean;
+    applicationsError: string | null;
+    refetchApplications: () => void;
+};
 
 /** Props for the filter bar component that combines application and date range filters */
 export type FilterBarProps = ApplicationProps & {

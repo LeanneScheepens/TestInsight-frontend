@@ -9,6 +9,7 @@ import { getLatestTestResults } from "../services/TestResultService";
 import type { TestOverview } from "../types/TestOverview";
 import type { TestResultFilterProps } from "../../common/types/TestResultFilterTypes";
 import { useNavigate } from "react-router-dom";
+import TestResultsErrorState from "../../common/components/TestResultsErrorState";
 
 
 
@@ -74,27 +75,29 @@ const { from, to } = dateRange;
           [applicationId, from, to]
       );
 
-    const { data, loading, error } = useFetchData<TestOverview>(fetchTestResults);
+    const { data, loading, error, refetch } = useFetchData<TestOverview>(fetchTestResults);
     const navigate = useNavigate();
 
     function handleRowClick(row: TestOverview){
         navigate(`/test-details/${row.testResultId}`);
     }
 
-    return (
-        <Card title="Test results">
-            {loading ? (
-                <p>Loading test results...</p>
-            ) : error ? (
-                <p>Failed to load test results.</p>
-            ) : (
-                <DataTable<TestOverview>
-                    data={data}
-                    columns={columns}
-                    pageSize={10}
-                    onRowClick={handleRowClick}
-                />
-            )}
-        </Card>
-    );
+    if (!loading && error !== null) {
+    return <TestResultsErrorState onRetry={refetch} />;
+}
+
+  return (
+    <Card title="Test results">
+        {loading ? (
+            <p>Loading test results...</p>
+        ) : (
+            <DataTable<TestOverview>
+                data={data}
+                columns={columns}
+                pageSize={10}
+                onRowClick={handleRowClick}
+            />
+        )}
+    </Card>
+);
 }

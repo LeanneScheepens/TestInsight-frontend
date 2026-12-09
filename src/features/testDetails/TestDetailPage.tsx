@@ -5,6 +5,7 @@ import { STATUS_COLORS } from "../common/constants/statusColors";
 import { useFetchData } from "../common/hooks/useFetchData";
 import { getTestDetailsById } from "./services/TestDetailService";
 import type { TestDetail } from "./types/TestDetail";
+import PageLayout from "../common/components/PageLayout";
 
 const executionDateFormat = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -26,18 +27,27 @@ export default function TestDetailPage() {
     const { testResultId: routeId } = useParams();
     const testResultId = Number(routeId);
 
-    if (!Number.isSafeInteger(testResultId) || testResultId <= 0) {
-        return <p>Invalid test result ID.</p>;
-    }
-
     return (
-        <div className="space-y-6 p-6">
-            <Link to="/test-results" className="text-sm font-medium hover:underline">
-                ← Back to Test Results
-            </Link>
-
-            <TestDetailContent key={testResultId} testResultId={testResultId} />
-        </div>
+        <PageLayout
+            title="Test details"
+            navigation={
+                <Link
+                    to="/test-results"
+                    className="text-sm font-medium hover:underline"
+                >
+                    ← Back to Test Results
+                </Link>
+            }
+        >
+            {!Number.isSafeInteger(testResultId) || testResultId <= 0 ? (
+                <p>Invalid test result ID.</p>
+            ) : (
+                <TestDetailContent
+                    key={testResultId}
+                    testResultId={testResultId}
+                />
+            )}
+        </PageLayout>
     );
 }
 
@@ -65,12 +75,12 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
     ).length;
 
     return (
-        <>
+        <div className="flex flex-col gap-6">
             <header className="flex flex-wrap items-start justify-between gap-4">
                 <div>
-                    <h1 className="text-2xl font-semibold">
+                    <h2>
                         {selectedDetail.testName}
-                    </h1>
+                    </h2>
                     <p className="mt-1 text-sm text-secondary">
                         {selectedDetail.application} · {selectedDetail.sourceType}
                         {" · "}Execution #{selectedDetail.testResultId}
@@ -124,7 +134,7 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                         return (
                             <Link
                                 key={execution.testResultId}
-                                className="min-w-40 shrink-0 rounded-lg border p-3 hoover:shadow-sm"
+                                className="min-w-40 shrink-0 rounded-lg border p-3 hover:shadow-sm"
                                 to={`/test-details/${execution.testResultId}`}
                                 style={{
                                     borderColor: statusColor,
@@ -148,6 +158,6 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                     })}
                 </div>
             </section>
-        </>
+        </div>
     );
 }

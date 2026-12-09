@@ -1,10 +1,6 @@
 import Card from "../../common/components/Card";
-import { useFetchData } from "../../common/hooks/useFetchData";
-import { getLatestTestStatusCounts } from "../services/TestStatusService";
 import type { TestStatusCount } from "../types/TestStatusCount";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
-import { useCallback } from "react";
-import type {TestResultFilterProps} from "../../common/types/TestResultFilterTypes";
 
 import {
     PieChart,
@@ -13,24 +9,8 @@ import {
     ResponsiveContainer
 } from "recharts";
 
-export default function TestStatusChart({applicationId, dateRange}: TestResultFilterProps) {
-
-const { from, to } = dateRange;
-
-    const fetchStatusCounts = useCallback(
-        () => getLatestTestStatusCounts(applicationId, { from, to }),
-        [applicationId, from, to]
-    );
-
-const { data: testStatusCounts, loading, error } =
-    useFetchData<TestStatusCount>(fetchStatusCounts);
-    if (loading) {
-        return <Card>Loading test results...</Card>;
-    }
-
-    if (error) {
-        return <Card>{error}</Card>;
-    }
+export default function TestStatusChart({testStatusCounts,}: {testStatusCounts: TestStatusCount[];
+}) {
 
     if (testStatusCounts.length === 0) {
         return <Card>No test results available.</Card>;

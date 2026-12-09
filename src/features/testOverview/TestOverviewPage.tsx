@@ -2,6 +2,7 @@ import TestResultTable from "../testOverview/components/TestResultTable";
 import { FilterBar } from "../common/components/FilterBar";
 import type { ApplicationProps } from "../common/types/TestResultFilterTypes";
 import type { DateRangeFilterProps } from "../common/types/TestResultFilterTypes";
+import PageLayout from "../common/components/PageLayout";
 
 type TestOverviewPageProps = {
     applicationFilter: ApplicationProps;
@@ -12,14 +13,16 @@ export default function TestOverviewPage({ applicationFilter, dateFilter }: Test
     const {applicationId} = applicationFilter;
 
     return (
-        <div className="flex flex-col gap-6 p-6">
-            <div>
-                <h1>Test overview</h1>
-                <FilterBar {...applicationFilter} dateFilter={dateFilter}/>
-                <p>View and analyse all test results.</p>
-            </div>
+          <PageLayout title="Test overview">
+            <FilterBar
+                {...applicationFilter}
+                dateFilter={dateFilter}
+            />
 
-            <TestResultTable applicationId={applicationId} dateRange={dateFilter.dateRange} />
-        </div>
+            <TestResultTable
+                applicationId={applicationId}
+                dateRange={dateFilter.dateRange}
+            />
+        </PageLayout>
     );
 }

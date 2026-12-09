@@ -1,10 +1,8 @@
 import Card from "../../common/components/Card";
-import { useFetchData } from "../../common/hooks/useFetchData";
-import { getStatusTrendCount } from "../services/TestStatusService";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
-import { useCallback } from "react";
-import type {TestResultFilterProps} from "../../common/types/TestResultFilterTypes";
+
+
 
 
 import {
@@ -18,26 +16,10 @@ import {
 } from "recharts";
 
 export default function TestStatusTrendChart({
-    applicationId,
-    dateRange,
-}: TestResultFilterProps) {
-    const { from, to } = dateRange;
-
-    const fetchStatusTrends = useCallback(
-        () => getStatusTrendCount(applicationId, { from, to }),
-        [applicationId, from, to]
-    );
-
-const { data: testStatusTrends, loading, error } =
-    useFetchData<TestStatusTrend>(fetchStatusTrends);
-
-    if (loading) {
-        return <Card>Loading test results...</Card>;
-    }
-
-    if (error) {
-        return <Card>{error}</Card>;
-    }
+    testStatusTrends,
+}: {
+    testStatusTrends: TestStatusTrend[];
+}) {
 
     if (testStatusTrends.length === 0) {
         return <Card>No test results available.</Card>;

@@ -15,14 +15,22 @@ function App() {
     to: "",
 });
 
-  const { data: applications, error } = useFetchData(getApplications);
+  const {
+    data: applications,
+    loading: applicationsLoading,
+    error: applicationsError,
+    refetch: refetchApplications,
+} = useFetchData(getApplications);
   
 
-    const applicationFilter = {
-        applications,
-        applicationId,
-        onApplicationChange: setApplicationId,
-    };
+  const applicationFilter = {
+    applications,
+    applicationId,
+    onApplicationChange: setApplicationId,
+    applicationsLoading,
+    applicationsError,
+    refetchApplications,
+};
 
     const dateFilter = {
     dateRange,
@@ -34,7 +42,6 @@ return (
         <Sidebar />
 
         <main className="min-w-0 flex-1">
-            {error && <p role="alert">Could not load applications.</p>}
 
             <Routes>
                 <Route path="/" element={<Navigate to="/test-results" replace />} />
