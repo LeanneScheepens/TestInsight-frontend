@@ -1,4 +1,4 @@
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 
 import { STATUS_COLORS } from "../common/constants/statusColors";
@@ -6,6 +6,7 @@ import { useFetchData } from "../common/hooks/useFetchData";
 import { getTestDetailsById } from "./services/TestDetailService";
 import type { TestDetail } from "./types/TestDetail";
 import PageLayout from "../common/components/PageLayout";
+import AiAnalysisPanel from "../ai/components/AiAnalysisPanel";
 
 const executionDateFormat = new Intl.DateTimeFormat("en-GB", {
     day: "numeric",
@@ -52,6 +53,11 @@ export default function TestDetailPage() {
 }
 
 function TestDetailContent({ testResultId }: { testResultId: number }) {
+    // Keeps track of the selected tab.
+const [activeTab, setActiveTab] = useState<"details" | "analysis">(
+    "details"
+);
+
     const fetchDetails = useCallback(
         () => getTestDetailsById(testResultId),
         [testResultId]
@@ -96,8 +102,62 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                     </p>
                 </div>
             </header>
+            {/* Navigation between test details and AI analysis */}
+{selectedDetail.status === "FAILED" && (
+    <div className="flex border-b border-border">
 
+        <button
+            type="button"
+            onClick={() => setActiveTab("details")}
+            aria-pressed={activeTab === "details"}
+            className={`cursor-pointer border-b-2 px-5 py-3 text-sm
+                font-semibold transition-colors ${
+                activeTab === "details"
+                    ? "border-blue-600 text-blue-600"
+                    : "border-transparent text-secondary hover:text-blue-600"
+            }`}
+        >
+            Test details
+        </button>
+
+        <button
+            type="button"
+            onClick={() => setActiveTab("analysis")}
+            aria-pressed={activeTab === "analysis"}
+            className={`flex cursor-pointer items-center gap-2
+                border-b-2 px-5 py-3 text-sm font-semibold
+                transition-colors ${
+                activeTab === "analysis"
+                    ? "border-blue-600 text-blue-600"
+                    : "border-transparent text-secondary hover:text-blue-600"
+            }`}
+        >
+            <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="18"
+                height="18"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                aria-hidden="true"
+            >
+                <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2L12 3Z" />
+                <path d="M5 3v4M3 5h4" />
+                <path d="M19 17v4M17 19h4" />
+            </svg>
+
+            AI Analysis
+        </button>
+
+    </div>
+)}
+            {activeTab === "details" && (
+    <>
             <section className="space-y-3 rounded-xl border border-border p-4">
+                
                 <h2 className="font-semibold">Failure details</h2>
 
                 {selectedDetail.errorMessage && (
@@ -158,6 +218,17 @@ function TestDetailContent({ testResultId }: { testResultId: number }) {
                     })}
                 </div>
             </section>
+                </>
+                
+)}
+{/* Display the AI analysis for the selected failed test. */}
+{activeTab === "analysis" && selectedDetail.status === "FAILED" && (
+    <AiAnalysisPanel
+    key={testResultId}
+    testResultId={testResultId}
+    onCancel={() => setActiveTab("details")}
+/>
+)}
         </div>
     );
 }
