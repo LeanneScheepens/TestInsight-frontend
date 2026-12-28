@@ -1,5 +1,6 @@
 export type TestDetail = {
     testResultId: number;
+    testCaseId : number;
     testName: string;
     status: string;
     errorMessage: string | null;

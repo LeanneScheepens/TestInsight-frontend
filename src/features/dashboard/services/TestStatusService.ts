@@ -2,7 +2,7 @@ import { API_BASE_URL } from "../../common/config/apiConfig";
 import type { DateRange } from "../../common/types/TestResultFilterTypes";
 import type { TestStatusCount } from "../types/TestStatusCount";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
-import type { NotPassedRate } from "../types/NotPassedRate";
+import type { TestStatusChanges } from "../types/TestStatusChanges";
 
 export async function getLatestTestStatusCounts(
     applicationId: number | null,
@@ -59,10 +59,10 @@ export async function getStatusTrendCount(
     return response.json();
 }
 
-export async function getNotPassedRate(
+export async function getTestStatusChanges(
     applicationId: number | null,
     { from, to }: DateRange
-): Promise<NotPassedRate[]> {
+): Promise<TestStatusChanges[]> {
     const params = new URLSearchParams();
 
     if (applicationId !== null) {
@@ -78,11 +78,11 @@ export async function getNotPassedRate(
     }
 
     const query = params.toString();
-    const url = `${API_BASE_URL}/testresults/notPassedRates${query ? `?${query}` : ""}`;
+    const url = `${API_BASE_URL}/testresults/testStatusChanges${query ? `?${query}` : ""}`;
     const response = await fetch(url);
 
     if (!response.ok) {
-        throw new Error("Failed to fetch not passed rates");
+        throw new Error("Failed to fetch test status changes");
     }
 
     return response.json();

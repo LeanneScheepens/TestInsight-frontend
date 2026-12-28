@@ -1,12 +1,78 @@
+import type { FlakyAiAnalysisResponse } from "../../flakyTest/types/FlakyAiAnalysisResponse";
 import type { AiAnalysisResponse } from "../types/AiAnalysisResponse";
 
 type AiAnalysisContentProps = {
-    analysis: AiAnalysisResponse;
+    analysis: AiAnalysisResponse | FlakyAiAnalysisResponse;
 };
+
+// Formats a timestamp for display.
+function formatAnalysisDate(value: string): string {
+    return new Date(value).toLocaleString("en-GB", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+    });
+}
+
+// Describes the actual period used for the flakiness analysis.
+function getFlakyHistoryDescription(
+    fromDate: string | null,
+    toDate: string | null
+): string {
+
+    if (fromDate && toDate) {
+        return `Based on available test execution history from ${
+            formatAnalysisDate(fromDate)
+        } until ${
+            formatAnalysisDate(toDate)
+        } (exclusive).`;
+    }
+
+    if (fromDate) {
+        return `Based on available test execution history from ${
+            formatAnalysisDate(fromDate)
+        } onwards.`;
+    }
+
+    if (toDate) {
+        return `Based on available test execution history before ${
+            formatAnalysisDate(toDate)
+        }.`;
+    }
+
+    return "Based on available test execution history.";
+}
 
 export default function AiAnalysisContent({
     analysis,
 }: AiAnalysisContentProps) {
+
+    const isFlakinessAnalysis = "flakinessSummary" in analysis;
+
+    const title = isFlakinessAnalysis
+        ? "AI-supported flakiness analysis"
+        : "AI-supported failure analysis";
+
+    const description = isFlakinessAnalysis
+        ? "Possible causes of inconsistent test behaviour based on execution history and available evidence."
+        : "Possible causes based on this test's execution history and failure evidence.";
+
+    const summaryTitle = isFlakinessAnalysis
+        ? "Flakiness summary"
+        : "Failure summary";
+
+    const summary = isFlakinessAnalysis
+        ? analysis.flakinessSummary
+        : analysis.failureSummary;
+
+    const historyDescription = isFlakinessAnalysis
+        ? getFlakyHistoryDescription(
+            analysis.fromDate,
+            analysis.toDate
+        )
+        : "Based on up to 5 previous test executions.";
 
     return (
         <section className="overflow-hidden rounded-2xl border border-border bg-white">
@@ -37,12 +103,11 @@ export default function AiAnalysisContent({
 
                     <div>
                         <h2 className="text-lg font-semibold text-primary">
-                            AI-supported failure analysis
+                            {title}
                         </h2>
 
                         <p className="mt-1 text-sm text-secondary">
-                            Possible causes based on this test's
-                            execution history and failure evidence.
+                            {description}
                         </p>
                     </div>
                 </div>
@@ -78,17 +143,17 @@ export default function AiAnalysisContent({
                 {/* Left column */}
                 <div className="min-w-0 space-y-8">
 
-                    {/* Failure summary */}
+                    {/* Analysis summary */}
                     <div>
                         <h3 className="inline-block rounded-md bg-blue-100
                             px-3 py-1 text-xs font-bold uppercase
                             tracking-wider text-blue-800">
-                            Failure summary
+                            {summaryTitle}
                         </h3>
 
                         <p className="mt-4 text-sm leading-7 text-primary
                             wrap-anywhere">
-                            {analysis.failureSummary}
+                            {summary}
                         </p>
                     </div>
 
@@ -176,7 +241,7 @@ export default function AiAnalysisContent({
                             </h3>
 
                             <p className="mt-2 text-xs text-secondary">
-                                Based on up to 5 previous test executions.
+                                {historyDescription}
                             </p>
 
                             <p className="mt-4 text-sm leading-7

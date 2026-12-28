@@ -7,6 +7,7 @@ import { getApplications } from "./features/common/services/FilterService";
 import Sidebar from "./features/common/components/Sidebar";
 import type { DateRange } from "./features/common/types/TestResultFilterTypes";
 import TestDetailPage from "./features/testDetails/TestDetailPage";
+import FlakyTestDetailPage from "./features/flakyTest/FlakyTestDetailPage";
 
 function App() {
   const [applicationId, setApplicationId] = useState<number | null>(null);
@@ -54,9 +55,15 @@ return (
                     element={<TestOverview applicationFilter={applicationFilter} dateFilter={dateFilter} />}
                 />
                 <Route
-                    path="/test-details/:testResultId"
-                    element={<TestDetailPage />}
-                />
+    path="/test-details/:testResultId"
+    element={<TestDetailPage dateFilter={dateFilter} />}
+/>
+<Route
+    path="/flaky-tests/:testCaseId"
+    element={
+        <FlakyTestDetailPage dateFilter={dateFilter} />
+    }
+/>
             </Routes>
         </main>
     </div>
