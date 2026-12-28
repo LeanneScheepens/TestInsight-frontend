@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useAiAnalysis } from "../../common/hooks/useAiAnalysis";
 import {
     getExistingAiAnalysis,
     generateAiAnalysis,
@@ -6,6 +6,8 @@ import {
 import type { AiAnalysisResponse } from "../types/AiAnalysisResponse";
 import AiAnalysisContent from "./AiAnalysisContent";
 import AiAnalysisConfirmationModal from "./AiAnalysisConfirmationModal";
+import AiAnalysisLoading from "./AiAnalysisLoading";
+import AiAnalysisError from "./AiAnalysisError";
 
 type AiAnalysisPanelProps = {
     testResultId: number;
@@ -17,150 +19,34 @@ export default function AiAnalysisPanel({
     onCancel,
 }: AiAnalysisPanelProps) {
 
-    const [analysis, setAnalysis] =
-        useState<AiAnalysisResponse | null>(null);
-
-    const [loading, setLoading] = useState(true);
-
-    const [generating, setGenerating] = useState(false);
-
-    const [error, setError] = useState<string | null>(null);
-
-    const [showConfirmation, setShowConfirmation] = useState(false);
-
-    // Prevent multiple generation requests from repeated clicks.
-    const generationInProgress = useRef(false);
-
-    // Check whether an analysis already exists.
-    useEffect(() => {
-
-        let cancelled = false;
-
-        async function fetchAnalysis() {
-
-            try {
-                const result = await getExistingAiAnalysis(testResultId);
-
-                if (!cancelled) {
-
-                    if (result) {
-                        setAnalysis(result);
-                    } else {
-                        setShowConfirmation(true);
-                    }
-                }
-
-            } catch (error) {
-
-                if (!cancelled) {
-                    setError(
-                        error instanceof Error
-                            ? error.message
-                            : "Failed to retrieve AI analysis."
-                    );
-                }
-
-            } finally {
-
-                if (!cancelled) {
-                    setLoading(false);
-                }
-            }
-        }
-
-        void fetchAnalysis();
-
-        return () => {
-            cancelled = true;
-        };
-
-    }, [testResultId]);
-
-    // Generate an analysis after explicit user confirmation.
-    async function handleGenerateAnalysis() {
-
-        if (generationInProgress.current) {
-            return;
-        }
-
-        generationInProgress.current = true;
-
-        setShowConfirmation(false);
-        setGenerating(true);
-        setError(null);
-
-        try {
-            const result = await generateAiAnalysis(
-                testResultId,
-                true
-            );
-
-            setAnalysis(result);
-
-        } catch (error) {
-
-            setError(
-                error instanceof Error
-                    ? error.message
-                    : "Failed to generate AI analysis."
-            );
-
-        } finally {
-
-            generationInProgress.current = false;
-            setGenerating(false);
-        }
-    }
+    // Manage the AI analysis workflow using the reusable hook.
+    const {
+        analysis,
+        loading,
+        generating,
+        error,
+        showConfirmation,
+        handleGenerateAnalysis,
+    } = useAiAnalysis<AiAnalysisResponse>({
+        id: testResultId,
+        getExistingAnalysis: getExistingAiAnalysis,
+        generateAnalysis: generateAiAnalysis,
+    });
 
     // Display a loading indicator while retrieving or generating an analysis.
-    if (loading || generating) {
-        return (
-            <div
-                role="status"
-                className="flex flex-col items-center justify-center
-                    gap-4 rounded-xl border border-border bg-white p-12"
-            >
-                <div className="h-8 w-8 animate-spin rounded-full
-                    border-2 border-blue-200 border-t-blue-600" />
+if (loading || generating) {
+    return <AiAnalysisLoading generating={generating} />;
+}
 
-                <p className="text-sm font-medium text-secondary">
-                    {generating
-                        ? "Generating AI analysis..."
-                        : "Retrieving AI analysis..."}
-                </p>
-
-                {generating && (
-                    <p className="text-xs text-secondary">
-                        This may take a few seconds.
-                    </p>
-                )}
-            </div>
-        );
-    }
-
-    // Display an error when the request fails.
-    if (error) {
-        return (
-            <div
-                role="alert"
-                className="rounded-xl border border-red-200
-                    bg-red-50 p-5"
-            >
-                <p className="text-sm text-red-800">
-                    {error}
-                </p>
-
-                <button
-                    type="button"
-                    onClick={onCancel}
-                    className="mt-3 cursor-pointer text-sm
-                        font-medium text-red-800 hover:underline"
-                >
-                    Back to test details
-                </button>
-            </div>
-        );
-    }
+   // Display an error when the request fails.
+if (error) {
+    return (
+        <AiAnalysisError
+            error={error}
+            onCancel={onCancel}
+        />
+    );
+}
 
     // Ask for confirmation before consuming AI credits.
     if (showConfirmation) {

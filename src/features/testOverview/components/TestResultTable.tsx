@@ -10,19 +10,68 @@ import type { TestOverview } from "../types/TestOverview";
 import type { TestResultFilterProps } from "../../common/types/TestResultFilterTypes";
 import { useNavigate } from "react-router-dom";
 import TestResultsErrorState from "../../common/components/TestResultsErrorState";
+import type { FlakyTest } from "../../flakyTest/types/FlakyTest";
+import { getPotentialFlakyTests } from "../../flakyTest/services/FlakyTestService";
+import FlakinessBadge from "../../flakyTest/components/FlakinessBadge";
+import { toTimestampDateRange } from "../../common/utils/dateRangeUtils";
 
 
 
-const columns: ColumnDef<TestOverview>[] = [
-    {
-        accessorKey: "testName",
-        header: "Test name",
-        cell: ({ row }) => (
-            <span className="font-semibold text-primary">
-                {row.original.testName}
-            </span>
-        ),
+export default function TestResultTable({ applicationId, dateRange }: TestResultFilterProps) {
+    
+const { from, to } = dateRange;
+
+    const fetchTestResults = useCallback(
+          () => getLatestTestResults(applicationId, { from, to }),
+          [applicationId, from, to]
+      );
+
+    const { data, loading, error, refetch } = useFetchData<TestOverview>(fetchTestResults);
+  
+    // Retrieve potentially flaky tests using the global filters.
+const fetchFlakyTests = useCallback(() => {
+
+    const timestampRange = toTimestampDateRange({
+        from,
+        to,
+    });
+
+    return getPotentialFlakyTests({
+        applicationId,
+        fromDate: timestampRange.from,
+        toDate: timestampRange.to,
+    });
+
+}, [applicationId, from, to]);
+
+const { data: flakyTests } =
+    useFetchData<FlakyTest>(fetchFlakyTests);
+
+    const columns: ColumnDef<TestOverview>[] = [
+{
+    accessorKey: "testName",
+    header: "Test name",
+    cell: ({ row }) => {
+        const flakyTest = flakyTests?.find(
+            (test) => test.testCaseId === row.original.testCaseId
+        );
+
+        return (
+            <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold text-primary">
+                    {row.original.testName}
+                </span>
+
+               {flakyTest && (
+    <FlakinessBadge
+        level={flakyTest.flakinessLevel}
+        testCaseId={flakyTest.testCaseId}
+    />
+)}
+            </div>
+        );
     },
+},
     {
         accessorKey: "application",
         header: "Application",
@@ -65,17 +114,6 @@ const columns: ColumnDef<TestOverview>[] = [
     },
 ];
 
-
-export default function TestResultTable({ applicationId, dateRange }: TestResultFilterProps) {
-    
-const { from, to } = dateRange;
-
-    const fetchTestResults = useCallback(
-          () => getLatestTestResults(applicationId, { from, to }),
-          [applicationId, from, to]
-      );
-
-    const { data, loading, error, refetch } = useFetchData<TestOverview>(fetchTestResults);
     const navigate = useNavigate();
 
     function handleRowClick(row: TestOverview){

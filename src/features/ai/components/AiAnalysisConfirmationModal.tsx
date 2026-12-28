@@ -3,11 +3,14 @@ import { useEffect, useRef } from "react";
 type AiAnalysisConfirmationModalProps = {
     onConfirm: () => void;
     onCancel: () => void;
+    analysisType?: "failure" | "flakiness";
 };
+
 
 export default function AiAnalysisConfirmationModal({
     onConfirm,
     onCancel,
+    analysisType = "failure",
 }: AiAnalysisConfirmationModalProps) {
 
     const dialogRef = useRef<HTMLDialogElement>(null);
@@ -74,8 +77,9 @@ export default function AiAnalysisConfirmationModal({
                     className="mt-3 space-y-4"
                 >
                     <p className="text-sm leading-6 text-secondary">
-                        No AI analysis is available for this test
-                        result yet.
+                        {analysisType === "flakiness"
+    ? "No AI flakiness analysis is available for this test case yet."
+    : "No AI analysis is available for this test result yet."}
                     </p>
 
                     {/* AI credit warning */}

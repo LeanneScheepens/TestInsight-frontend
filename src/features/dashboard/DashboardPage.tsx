@@ -1,27 +1,46 @@
 import TestStatusChart from "./components/TestStatusChart";
 import TestStatusTrendChart from "./components/TestStatusTrendChart";
+import TestStatusChangesChart from "./components/TestStatusChangesChart";
 import { FilterBar } from "../common/components/FilterBar";
-import type { ApplicationProps } from "../common/types/TestResultFilterTypes";
-import type { DateRangeFilterProps } from "../common/types/TestResultFilterTypes";
-import NotPassedRateChart from "./components/NotPassedRateChart";
-import { useCallback } from "react";
+import type {
+    ApplicationProps,
+    DateRangeFilterProps,
+} from "../common/types/TestResultFilterTypes";
+import { useCallback, useMemo, useState } from "react";
 import Card from "../common/components/Card";
 import TestResultsErrorState from "../common/components/TestResultsErrorState";
 import { useFetchData } from "../common/hooks/useFetchData";
 import type { TestStatusCount } from "./types/TestStatusCount";
 import type { TestStatusTrend } from "./types/TestStatusTrend";
-import { getLatestTestStatusCounts, getStatusTrendCount, getNotPassedRate } from "./services/TestStatusService";
-import type { NotPassedRate } from "./types/NotPassedRate";
+import type { TestStatusChanges } from "./types/TestStatusChanges";
+import {
+    getLatestTestStatusCounts,
+    getStatusTrendCount,
+    getTestStatusChanges,
+} from "./services/TestStatusService";
 import PageLayout from "../common/components/PageLayout";
+import {
+    toTimestampDateRange,
+    createRollingDateRange,
+} from "../common/utils/dateRangeUtils";
 
 type DashboardPageProps = {
     applicationFilter: ApplicationProps;
     dateFilter: DateRangeFilterProps;
 };
 
-export default function Dashboard({ applicationFilter, dateFilter }: DashboardPageProps) {
+export default function Dashboard({
+    applicationFilter,
+    dateFilter,
+}: DashboardPageProps) {
+
     const { applicationId } = applicationFilter;
     const { from, to } = dateFilter.dateRange;
+
+    const [statusChangesPeriod, setStatusChangesPeriod] =
+        useState<"24h" | "30d">("30d");
+
+    const hasDateFilter = Boolean(from || to);
 
     const fetchStatusCounts = useCallback(
         () => getLatestTestStatusCounts(applicationId, { from, to }),
@@ -47,68 +66,100 @@ export default function Dashboard({ applicationFilter, dateFilter }: DashboardPa
         refetch: refetchStatusTrends,
     } = useFetchData<TestStatusTrend>(fetchStatusTrends);
 
-    const fetchNotPassedRate = useCallback(
-        () => getNotPassedRate(applicationId, { from, to }),
-        [applicationId, from, to],
+    // Determine the date range used by the status changes chart.
+    const statusChangesDateRange = useMemo(
+        () => hasDateFilter
+            ? toTimestampDateRange({ from, to })
+            : createRollingDateRange(statusChangesPeriod),
+        [hasDateFilter, from, to, statusChangesPeriod]
+    );
+
+    // Retrieve test status changes for the selected date range.
+    const fetchTestStatusChanges = useCallback(
+        () => getTestStatusChanges(
+            applicationId,
+            statusChangesDateRange
+        ),
+        [applicationId, statusChangesDateRange]
     );
 
     const {
-        data: notPassedRates,
-        loading: notPassedRatesLoading,
-        error: notPassedRatesError,
-        refetch: refetchNotPassedRates,
-    } = useFetchData<NotPassedRate>(fetchNotPassedRate);
+        data: testStatusChanges,
+        loading: statusChangesLoading,
+        error: statusChangesError,
+        refetch: refetchStatusChanges,
+    } = useFetchData<TestStatusChanges>(fetchTestStatusChanges);
 
     const anyChartLoading =
-        statusCountsLoading || statusTrendsLoading || notPassedRatesLoading;
+        statusCountsLoading ||
+        statusTrendsLoading ||
+        statusChangesLoading;
 
     const allChartsFailed =
         !anyChartLoading &&
-        [statusCountsError, statusTrendsError, notPassedRatesError].every(
-            (error) => error !== null,
-        );
+        [
+            statusCountsError,
+            statusTrendsError,
+            statusChangesError,
+        ].every((error) => error !== null);
 
     function retryAllCharts() {
         refetchStatusCounts();
         refetchStatusTrends();
-        refetchNotPassedRates();
+        refetchStatusChanges();
     }
 
     return (
         <PageLayout title="TestInsight Dashboard">
-            <FilterBar {...applicationFilter} dateFilter={dateFilter} />
+            <FilterBar
+                {...applicationFilter}
+                dateFilter={dateFilter}
+            />
 
             <div>
                 {allChartsFailed ? (
                     <TestResultsErrorState onRetry={retryAllCharts} />
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+
                         {statusCountsLoading ? (
                             <Card>Loading test results...</Card>
                         ) : statusCountsError !== null ? (
-                            <TestResultsErrorState onRetry={refetchStatusCounts} />
+                            <TestResultsErrorState
+                                onRetry={refetchStatusCounts}
+                            />
                         ) : (
-                            <TestStatusChart testStatusCounts={testStatusCounts} />
+                            <TestStatusChart
+                                testStatusCounts={testStatusCounts}
+                            />
                         )}
+
                         {statusTrendsLoading ? (
                             <Card>Loading test results...</Card>
                         ) : statusTrendsError !== null ? (
-                            <TestResultsErrorState onRetry={refetchStatusTrends} />
+                            <TestResultsErrorState
+                                onRetry={refetchStatusTrends}
+                            />
                         ) : (
-                            <TestStatusTrendChart testStatusTrends={testStatusTrends} />
+                            <TestStatusTrendChart
+                                testStatusTrends={testStatusTrends}
+                            />
                         )}
-                        {notPassedRatesLoading ? (
-                            <Card>Loading test results...</Card>
-                        ) : notPassedRatesError !== null ? (
-                            <TestResultsErrorState onRetry={refetchNotPassedRates} />
-                        ) : (
-                            <NotPassedRateChart notPassedRates={notPassedRates} />
-                        )}
-                        </div>
-                )}
-                    </div>
 
+                        <TestStatusChangesChart
+                            testStatusChanges={testStatusChanges}
+                            period={statusChangesPeriod}
+                            onPeriodChange={setStatusChangesPeriod}
+                            hasDateFilter={hasDateFilter}
+                            dateRange={statusChangesDateRange}
+                            loading={statusChangesLoading}
+                            hasError={statusChangesError !== null}
+                            onRetry={refetchStatusChanges}
+                        />
+
+                    </div>
+                )}
+            </div>
         </PageLayout>
     );
-
 }

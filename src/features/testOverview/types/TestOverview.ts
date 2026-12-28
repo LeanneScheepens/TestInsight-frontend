@@ -1,5 +1,6 @@
 export interface TestOverview{
     testResultId: number;
+    testCaseId: number;
     testName: string;
     application: string;
     status: string;
