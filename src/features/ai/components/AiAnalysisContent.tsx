@@ -23,23 +23,19 @@ function getFlakyHistoryDescription(
 ): string {
 
     if (fromDate && toDate) {
-        return `Based on available test execution history from ${
-            formatAnalysisDate(fromDate)
-        } until ${
-            formatAnalysisDate(toDate)
-        } (exclusive).`;
+        return `Based on available test execution history from ${formatAnalysisDate(fromDate)
+            } until ${formatAnalysisDate(toDate)
+            } (exclusive).`;
     }
 
     if (fromDate) {
-        return `Based on available test execution history from ${
-            formatAnalysisDate(fromDate)
-        } onwards.`;
+        return `Based on available test execution history from ${formatAnalysisDate(fromDate)
+            } onwards.`;
     }
 
     if (toDate) {
-        return `Based on available test execution history before ${
-            formatAnalysisDate(toDate)
-        }.`;
+        return `Based on available test execution history before ${formatAnalysisDate(toDate)
+            }.`;
     }
 
     return "Based on available test execution history.";
@@ -201,7 +197,25 @@ export default function AiAnalysisContent({
                                             className="p-4 text-sm leading-6
                                                 text-primary wrap-anywhere"
                                         >
-                                            {evidence}
+                                            {typeof evidence === "string" ? (
+                                                evidence
+                                            ) : (
+                                                <>
+                                                    <p>{evidence.description}</p>
+
+                                                    {evidence.sourceUrl && (
+                                                        <a
+                                                            href={evidence.sourceUrl}
+                                                            target="_blank"
+                                                            rel="noopener noreferrer"
+                                                            className="mt-2 inline-block font-medium
+                                                            text-blue-600 hover:underline"
+                                                        >
+                                                            View source code ↗
+                                                        </a>
+                                                    )}
+                                                </>
+                                            )}
                                         </li>
                                     )
                                 )}
