@@ -19,6 +19,7 @@ import { getPotentialFlakyTestById } from "../../flakyTest/services/FlakyTestSer
 import type { FlakyTest } from "../../flakyTest/types/FlakyTest";
 import FlakinessBadge from "../../flakyTest/components/FlakinessBadge";
 import type { DateRange } from "../../common/types/TestResultFilterTypes";
+import TestResultsEmptyState from "../../common/components/TestResultsEmptyState";
 
 const LINE_COLORS = [
     RANKED_COLORS.RANKED1,
@@ -50,13 +51,11 @@ type ChartRow = {
 
 type TestStatusChangesChartProps = {
     testStatusChanges: TestStatusChanges[];
-    period: "24h" | "30d";
-    onPeriodChange: (period: "24h" | "30d") => void;
-    hasDateFilter: boolean;
     dateRange: DateRange;
     loading: boolean;
     hasError: boolean;
     onRetry: () => void;
+    hasTestResults: boolean | null;
 };
 
 /** Converts the stored UTC timestamp into a numeric timestamp. */
@@ -197,13 +196,11 @@ function buildAxisTicks(chartData: ChartRow[]): number[] {
 
 export default function TestStatusChangesChart({
     testStatusChanges,
-    period,
-    onPeriodChange,
-    hasDateFilter,
     dateRange,
     loading,
     hasError,
     onRetry,
+    hasTestResults,
 }: TestStatusChangesChartProps) {
 
     const navigate = useNavigate();
@@ -263,12 +260,10 @@ export default function TestStatusChangesChart({
 
     const timeRange = chartData.length > 0
         ? chartData[chartData.length - 1].executedAt -
-          chartData[0].executedAt
+        chartData[0].executedAt
         : 0;
 
-    const showTime = hasDateFilter
-        ? timeRange < 24 * 60 * 60 * 1000
-        : period === "24h";
+    const showTime = timeRange <= 24 * 60 * 60 * 1000;
 
     function handleChartClick(event: MouseEvent<HTMLDivElement>) {
         const target = event.target;
@@ -289,36 +284,6 @@ export default function TestStatusChangesChart({
             title="Test Status Fluctuations"
             description="Top 3 tests with the highest status switch rate."
         >
-            {!hasDateFilter && (
-                <div className="flex justify-end gap-2 mb-4">
-                    <button
-                        type="button"
-                        aria-pressed={period === "24h"}
-                        onClick={() => onPeriodChange("24h")}
-                        className={`px-3 py-2 rounded-lg text-sm transition-colors ${
-                            period === "24h"
-                                ? "bg-blue-600 text-white"
-                                : "text-gray-700 hover:bg-gray-100"
-                        }`}
-                    >
-                        24 hours
-                    </button>
-
-                    <button
-                        type="button"
-                        aria-pressed={period === "30d"}
-                        onClick={() => onPeriodChange("30d")}
-                        className={`px-3 py-2 rounded-lg text-sm transition-colors ${
-                            period === "30d"
-                                ? "bg-blue-600 text-white"
-                                : "text-gray-700 hover:bg-gray-100"
-                        }`}
-                    >
-                        30 days
-                    </button>
-                </div>
-            )}
-
             {loading ? (
                 <div className="h-[280px] flex items-center justify-center text-gray-500">
                     Loading test results...
@@ -326,9 +291,42 @@ export default function TestStatusChangesChart({
             ) : hasError ? (
                 <TestResultsErrorState onRetry={onRetry} />
             ) : rankedTests.length === 0 ? (
-                <div className="h-[280px] flex items-center justify-center text-gray-500">
-                    No test status fluctuations available.
-                </div>
+                hasTestResults === false ? (
+                    <TestResultsEmptyState dateRange={dateRange} />
+                ) : (
+                    <div className="flex flex-col items-center bg-white px-6 py-10 text-center">
+
+                        <div className="mb-4 grid size-16 place-items-center rounded-2xl bg-blue-50 text-blue-700">
+                            <svg
+                                aria-hidden="true"
+                                viewBox="0 0 24 24"
+                                fill="none"
+                                stroke="currentColor"
+                                strokeWidth="1.8"
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                className="size-8"
+                            >
+                                <path d="M3 3v18h18" />
+                                <path d="M6 12h15" />
+                            </svg>
+                        </div>
+
+                        <h3 className="text-lg font-semibold text-slate-900">
+                            No status fluctuations detected
+                        </h3>
+
+                        <p className="mt-2 text-sm text-slate-600">
+                            No changes between PASSED and NOT PASSED
+                            were detected within the selected period.
+                        </p>
+
+                        <p className="mt-2 text-sm text-slate-600">
+                            Try selecting a wider date range.
+                        </p>
+
+                    </div>
+                )
             ) : (
                 <>
                     <div onClickCapture={handleChartClick}>
@@ -480,30 +478,31 @@ export default function TestStatusChangesChart({
             )}
 
             {/* Explains how the switch rate is calculated. */}
-            <div className="mt-6 border-t border-gray-200 pt-4 flex items-start gap-2 text-sm text-gray-500">
-                <svg
-                    xmlns="http://www.w3.org/2000/svg"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="shrink-0 mt-0.5"
-                    aria-hidden="true"
-                >
-                    <circle cx="12" cy="12" r="10" />
-                    <path d="M12 16v-4" />
-                    <path d="M12 8h.01" />
-                </svg>
+            {!loading && !hasError && rankedTests.length > 0 && (
+                <div className="mt-6 border-t border-gray-200 pt-4 flex items-start gap-2 text-sm text-gray-500">
+                    <svg
+                        xmlns="http://www.w3.org/2000/svg"
+                        width="16"
+                        height="16"
+                        viewBox="0 0 24 24"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="2"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        className="shrink-0 mt-0.5"
+                        aria-hidden="true"
+                    >
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 16v-4" />
+                        <path d="M12 8h.01" />
+                    </svg>
 
-                <p>
-                    Switch rate: the percentage of consecutive
-                    execution pairs where the test status changes.
-                </p>
-            </div>
+                    <p>
+                        Switch rate: the percentage of consecutive
+                        execution pairs where the test status changes.
+                    </p>
+                </div>)}
         </Card>
     );
 }

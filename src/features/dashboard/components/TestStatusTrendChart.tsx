@@ -1,12 +1,14 @@
 import Card from "../../common/components/Card";
 import type { TestStatusTrend } from "../types/TestStatusTrend";
-import {STATUS_COLORS} from "../../common/constants/statusColors";
-
+import { STATUS_COLORS } from "../../common/constants/statusColors";
+import type { DateRange } from "../../common/types/TestResultFilterTypes";
+import TestResultsEmptyState from "../../common/components/TestResultsEmptyState";
 
 
 
 import {
-    LineChart,
+    ComposedChart,
+    Area,
     Line,
     XAxis,
     YAxis,
@@ -15,15 +17,43 @@ import {
     ResponsiveContainer
 } from "recharts";
 
+function parseExecutionDate(value: string): Date {
+    const hasTimezone = /Z$|[+-]\d{2}:\d{2}$/.test(value);
+
+    return new Date(hasTimezone ? value : `${value}Z`);
+}
+
 export default function TestStatusTrendChart({
     testStatusTrends,
+    dateRange,
 }: {
     testStatusTrends: TestStatusTrend[];
+    dateRange: DateRange;
 }) {
 
-    if (testStatusTrends.length === 0) {
-        return <Card>No test results available.</Card>;
-    }
+ if (testStatusTrends.length === 0) {
+    return (
+        <Card title="Status trend over time">
+            <TestResultsEmptyState dateRange={dateRange} />
+        </Card>
+    );
+}
+    const { from, to } = dateRange;
+
+    const timeRange = from && to
+        ? new Date(to).getTime() - new Date(from).getTime()
+        : 30 * 24 * 60 * 60 * 1000;
+
+    const showTime = timeRange <= 24 * 60 * 60 * 1000;
+
+    const aggregationLabel =
+    timeRange <= 60 * 60 * 1000
+        ? "1 minute"
+        : timeRange <= 6 * 60 * 60 * 1000
+            ? "5 minutes"
+            : showTime
+                ? "15 minutes"
+                : "1 day";
 
     // Determine all available test statuses.
     const statuses = [
@@ -63,57 +93,56 @@ export default function TestStatusTrendChart({
 
     const lineWidths: Record<string, number> = {};
 
-for (let i = statuses.length - 1; i >= 0; i--) {
-    const status = statuses[i];
-    let width = 2;
+    for (let i = statuses.length - 1; i >= 0; i--) {
+        const status = statuses[i];
+        let width = 2;
 
-    for (const otherStatus of statuses.slice(i + 1)) {
-        const overlaps = chartData.some((day, index) => {
-            if (index === 0) return false;
+        for (const otherStatus of statuses.slice(i + 1)) {
+            const overlaps = chartData.some((day, index) => {
+                if (index === 0) return false;
 
-            const previousDay = chartData[index - 1];
+                const previousDay = chartData[index - 1];
 
-            return (
-                Number(previousDay[status]) > 0 &&
-                Number(day[status]) > 0 &&
-                previousDay[status] === previousDay[otherStatus] &&
-                day[status] === day[otherStatus]
-            );
-        });
+                return (
+                    Number(previousDay[status]) > 0 &&
+                    Number(day[status]) > 0 &&
+                    previousDay[status] === previousDay[otherStatus] &&
+                    day[status] === day[otherStatus]
+                );
+            });
 
-        if (overlaps) {
-            width = Math.max(width, lineWidths[otherStatus] + 2);
+            if (overlaps) {
+                width = Math.max(width, lineWidths[otherStatus] + 2);
+            }
         }
-    }
 
-    lineWidths[status] = width;
-}
+        lineWidths[status] = width;
+    }
 
     // Get the first execution timestamp of each day.
     const uniqueDates = chartData
-    .filter((result, index) =>
-        index === 0 ||
-        String(result.date).split("T")[0] !==
-        String(chartData[index - 1].date).split("T")[0]
-    )
-    .map(result => result.date);
+        .filter((result, index) =>
+            index === 0 ||
+            String(result.date).split("T")[0] !==
+            String(chartData[index - 1].date).split("T")[0]
+        )
+        .map(result => result.date);
 
 
 
-    
-   return (
-    <Card
-        title="Status trend over time"
-        description="Daily test results"
-    >
+
+    return (
+        <Card
+            title="Status trend over time"
+            description={`Latest test status per test case, sampled every ${aggregationLabel} (UTC)`}
+        >
 
             {/* Custom legend */}
             <div className="flex flex-wrap items-center gap-6 mb-6">
 
                 <div className="flex items-center gap-2">
 
-                    <span className="w-6 border-t-2
-                                     border-dashed border-muted" />
+                    <span className="w-6 h-0.5 bg-black" />
 
                     <span className="text-secondary">
                         Total tests
@@ -147,7 +176,7 @@ for (let i = statuses.length - 1; i >= 0; i--) {
 
                 <ResponsiveContainer width="100%" height="100%">
 
-                    <LineChart
+                    <ComposedChart
                         data={chartData}
                         margin={{
                             top: 10,
@@ -163,8 +192,27 @@ for (let i = statuses.length - 1; i >= 0; i--) {
                         />
 
                         <XAxis
-                            dataKey="date"
-                            ticks={uniqueDates}
+                            type="number"
+                            scale="time"
+                            domain={
+                                from && to
+                                    ? [
+                                        new Date(from).getTime(),
+                                        new Date(to).getTime()
+                                    ]
+                                    : ["dataMin", "dataMax"]
+                            }
+                            
+                            allowDataOverflow={true}
+                            dataKey={(data) =>
+                                parseExecutionDate(String(data.date)).getTime()
+                            }
+                            ticks={showTime
+                                ? undefined
+                                : uniqueDates.map(date =>
+                                    parseExecutionDate(String(date)).getTime()
+                                )
+                            }
                             axisLine={false}
                             tickLine={false}
                             tickMargin={15}
@@ -172,38 +220,50 @@ for (let i = statuses.length - 1; i >= 0; i--) {
                                 fill: "var(--color-secondary)",
                                 fontSize: 12
                             }}
-                            tickFormatter={(date: string) =>
-                                new Date(date).toLocaleDateString(
-                                    "en-GB",
-                                    {
-                                        day: "2-digit",
-                                        month: "short",
-                                        timeZone: "UTC"
-                                    }
-                                )
+                            tickFormatter={(date: number) =>
+                                new Date(date).toLocaleString("en-GB", {
+                                    ...(showTime
+                                        ? {
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                            hour12: false
+                                        }
+                                        : {
+                                            day: "2-digit",
+                                            month: "short"
+                                        }),
+                                    timeZone: "UTC"
+                                })
                             }
                         />
 
                         <YAxis hide domain={[0, "auto"]} />
 
                         <Tooltip
-                        labelFormatter={(date) =>
-                            new Date(String(date)).toLocaleString("en-GB", {
-                                day: "2-digit",
-                                month: "short",
-                                year: "numeric",
+                            labelFormatter={(date) =>
+                                new Date(Number(date)).toLocaleString("en-GB", {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                    ...(showTime && {
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                        second: "2-digit",
+                                        hour12: false
+                                    }),
+                                    timeZone: "UTC"
+                                }) + (showTime ? " UTC" : "")
+                            }
+                        />
 
-                            })
-                        } />
-
-                        <Line
-                            type="monotone"
+                        <Area
                             dataKey="total"
                             name="Total tests"
-                            stroke="var(--color-secondary)"
-                            strokeWidth={3}
-                            strokeDasharray="4 4"
-                            dot={{ r: 3 }}
+                            stroke="#000000"
+                            strokeWidth={2}
+                            fill="#000000"
+                            fillOpacity={0.08}
+                            dot={false}
                             activeDot={{ r: 6 }}
                         />
 
@@ -212,16 +272,16 @@ for (let i = statuses.length - 1; i >= 0; i--) {
                                 key={status}
                                 type="monotone"
                                 dataKey={(data) => {
-                        const index = chartData.indexOf(data);
+                                    const index = chartData.indexOf(data);
 
-                        const current = Number(data[status] ?? 0);
-                        const previous = Number(chartData[index - 1]?.[status] ?? 0);
-                        const next = Number(chartData[index + 1]?.[status] ?? 0);
+                                    const current = Number(data[status] ?? 0);
+                                    const previous = Number(chartData[index - 1]?.[status] ?? 0);
+                                    const next = Number(chartData[index + 1]?.[status] ?? 0);
 
-                        return current > 0 || previous > 0 || next > 0
-                            ? current
-                            : null;
-                    }}
+                                    return current > 0 || previous > 0 || next > 0
+                                        ? current
+                                        : null;
+                                }}
                                 name={
                                     status.charAt(0) +
                                     status.slice(1).toLowerCase() +
@@ -231,13 +291,13 @@ for (let i = statuses.length - 1; i >= 0; i--) {
                                     ?? "var(--color-muted)"}
                                 strokeWidth={lineWidths[status]}
                                 style={{
-                                 filter: "drop-shadow(0 -0.5px 0 white) drop-shadow(0 0.5px 0 white)",
-                        }}
+                                    filter: "drop-shadow(0 -0.5px 0 white) drop-shadow(0 0.5px 0 white)",
+                                }}
                                 dot={false}
                             />
                         ))}
 
-                    </LineChart>
+                    </ComposedChart>
 
                 </ResponsiveContainer>
 

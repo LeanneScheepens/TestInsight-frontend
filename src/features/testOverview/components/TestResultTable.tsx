@@ -13,7 +13,11 @@ import TestResultsErrorState from "../../common/components/TestResultsErrorState
 import type { FlakyTest } from "../../flakyTest/types/FlakyTest";
 import { getPotentialFlakyTests } from "../../flakyTest/services/FlakyTestService";
 import FlakinessBadge from "../../flakyTest/components/FlakinessBadge";
-import { toTimestampDateRange } from "../../common/utils/dateRangeUtils";
+import {
+    toTimestampDateRange,
+    formatDateTime,
+} from "../../common/utils/dateRangeUtils";
+import TestResultsEmptyState from "../../common/components/TestResultsEmptyState";
 
 
 
@@ -91,10 +95,10 @@ const { data: flakyTests } =
         ),
     },
     {
-        accessorKey: "executedAt",
-        header: "Execution date / time",
-        cell: ({ row }) => new Date(row.original.executedAt).toLocaleString(),
-    },
+    accessorKey: "executedAt",
+    header: "Execution date / time",
+    cell: ({ row }) => formatDateTime(row.original.executedAt),
+},
     {
         accessorKey: "sourceType",
         header: "Source",
@@ -124,10 +128,13 @@ const { data: flakyTests } =
     return <TestResultsErrorState onRetry={refetch} />;
 }
 
-  return (
+
+ return (
     <Card title="Test results">
         {loading ? (
             <p>Loading test results...</p>
+        ) : data.length === 0 ? (
+            <TestResultsEmptyState dateRange={dateRange} />
         ) : (
             <DataTable<TestOverview>
                 data={data}

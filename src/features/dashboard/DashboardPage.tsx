@@ -1,12 +1,12 @@
 import TestStatusChart from "./components/TestStatusChart";
 import TestStatusTrendChart from "./components/TestStatusTrendChart";
-import TestStatusChangesChart from "./components/TestStatusChangesChart";
+import TestStatusChangesChart from "./components/TestStatusFluctuationsChart";
 import { FilterBar } from "../common/components/FilterBar";
 import type {
     ApplicationProps,
     DateRangeFilterProps,
 } from "../common/types/TestResultFilterTypes";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo } from "react";
 import Card from "../common/components/Card";
 import TestResultsErrorState from "../common/components/TestResultsErrorState";
 import { useFetchData } from "../common/hooks/useFetchData";
@@ -23,6 +23,7 @@ import {
     toTimestampDateRange,
     createRollingDateRange,
 } from "../common/utils/dateRangeUtils";
+import TestResultsEmptyState from "../common/components/TestResultsEmptyState";
 
 type DashboardPageProps = {
     applicationFilter: ApplicationProps;
@@ -36,9 +37,6 @@ export default function Dashboard({
 
     const { applicationId } = applicationFilter;
     const { from, to } = dateFilter.dateRange;
-
-    const [statusChangesPeriod, setStatusChangesPeriod] =
-        useState<"24h" | "30d">("30d");
 
     const hasDateFilter = Boolean(from || to);
 
@@ -70,8 +68,8 @@ export default function Dashboard({
     const statusChangesDateRange = useMemo(
         () => hasDateFilter
             ? toTimestampDateRange({ from, to })
-            : createRollingDateRange(statusChangesPeriod),
-        [hasDateFilter, from, to, statusChangesPeriod]
+            : createRollingDateRange("30d"),
+        [hasDateFilter, from, to]
     );
 
     // Retrieve test status changes for the selected date range.
@@ -103,6 +101,15 @@ export default function Dashboard({
             statusChangesError,
         ].every((error) => error !== null);
 
+    const allChartsEmpty =
+        !anyChartLoading &&
+        statusCountsError === null &&
+        statusTrendsError === null &&
+        statusChangesError === null &&
+        testStatusCounts.length === 0 &&
+        testStatusTrends.length === 0 &&
+        testStatusChanges.length === 0;
+
     function retryAllCharts() {
         refetchStatusCounts();
         refetchStatusTrends();
@@ -119,6 +126,10 @@ export default function Dashboard({
             <div>
                 {allChartsFailed ? (
                     <TestResultsErrorState onRetry={retryAllCharts} />
+                ) : allChartsEmpty ? (
+                    <Card>
+                        <TestResultsEmptyState dateRange={dateFilter.dateRange} />
+                    </Card>
                 ) : (
                     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
 
@@ -131,6 +142,7 @@ export default function Dashboard({
                         ) : (
                             <TestStatusChart
                                 testStatusCounts={testStatusCounts}
+                                dateRange={dateFilter.dateRange}
                             />
                         )}
 
@@ -143,20 +155,24 @@ export default function Dashboard({
                         ) : (
                             <TestStatusTrendChart
                                 testStatusTrends={testStatusTrends}
+                                dateRange={dateFilter.dateRange}
                             />
                         )}
 
                         <TestStatusChangesChart
                             testStatusChanges={testStatusChanges}
-                            period={statusChangesPeriod}
-                            onPeriodChange={setStatusChangesPeriod}
-                            hasDateFilter={hasDateFilter}
                             dateRange={statusChangesDateRange}
                             loading={statusChangesLoading}
                             hasError={statusChangesError !== null}
                             onRetry={refetchStatusChanges}
+                            hasTestResults={
+                                !hasDateFilter ||
+                                    statusCountsLoading ||
+                                    statusCountsError !== null
+                                    ? null
+                                    : testStatusCounts.length > 0
+                            }
                         />
-
                     </div>
                 )}
             </div>
