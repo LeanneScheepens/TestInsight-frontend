@@ -5,15 +5,22 @@ import type {
   DateRangeFilterProps,
   TestResultDateRange,
 } from "../types/TestResultFilterTypes";
+import {
+  toTimestampDateRange,
+  isValidDateRange,
+  formatDateTime,
+  toLocalDateString,
+} from "../utils/dateRangeUtils";
+import TimePicker from "./TimePicker";
 
 export function FilterBar({
-    applications,
-    applicationId,
-    onApplicationChange,
-    applicationsLoading,
-    applicationsError,
-    refetchApplications,
-    dateFilter,
+  applications,
+  applicationId,
+  onApplicationChange,
+  applicationsLoading,
+  applicationsError,
+  refetchApplications,
+  dateFilter,
 }: FilterBarProps) {
   const { dateRange, onDateRangeChange } = dateFilter;
 
@@ -43,67 +50,67 @@ export function FilterBar({
       <div className="flex min-w-48 items-center gap-2 rounded-xl
                 border border-border bg-surface px-3 py-2">
 
-    <label className="flex-1">
-        <span className="block text-xs font-semibold uppercase
+        <label className="flex-1">
+          <span className="block text-xs font-semibold uppercase
                          tracking-wide text-secondary">
             System / Application
-        </span>
+          </span>
 
-        <select
+          <select
             className="mt-1 w-full bg-surface text-sm text-primary
                        disabled:cursor-not-allowed disabled:text-muted"
             disabled={applicationsLoading || applicationsError !== null}
             value={
-                applicationsLoading || applicationsError !== null
-                    ? ""
-                    : applicationId ?? ""
+              applicationsLoading || applicationsError !== null
+                ? ""
+                : applicationId ?? ""
             }
             onChange={(event) => {
-                const value = event.currentTarget.value;
-                onApplicationChange(value === "" ? null : Number(value));
+              const value = event.currentTarget.value;
+              onApplicationChange(value === "" ? null : Number(value));
             }}
-        >
+          >
             <option value="">
-                {applicationsLoading
-                    ? "Loading applications..."
-                    : applicationsError !== null
-                        ? "Applications unavailable"
-                        : "All applications"}
+              {applicationsLoading
+                ? "Loading applications..."
+                : applicationsError !== null
+                  ? "Applications unavailable"
+                  : "All applications"}
             </option>
 
             {applications.map((application) => (
-                <option key={application.id} value={application.id}>
-                    {application.name}
-                </option>
+              <option key={application.id} value={application.id}>
+                {application.name}
+              </option>
             ))}
-        </select>
-    </label>
+          </select>
+        </label>
 
-    {applicationsError !== null && !applicationsLoading && (
-        <button
+        {applicationsError !== null && !applicationsLoading && (
+          <button
             type="button"
             aria-label="Retry loading applications"
             title="Retry loading applications"
             onClick={refetchApplications}
             className="shrink-0 rounded-lg p-2 text-secondary
                        hover:bg-blue-50 cursor-pointer"
-        >
+          >
             <svg
-                aria-hidden="true"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                className="h-4 w-4"
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="h-4 w-4"
             >
-                <path d="M20 11a8 8 0 1 0-2 6" />
-                <path d="M20 4v7h-7" />
+              <path d="M20 11a8 8 0 1 0-2 6" />
+              <path d="M20 4v7h-7" />
             </svg>
-        </button>
-    )}
-</div>
+          </button>
+        )}
+      </div>
 
       <DateRangeButton {...dateFilter} applicationId={applicationId} />
 
@@ -128,9 +135,16 @@ function DateRangeButton({
   const [isOpen, setIsOpen] = useState(false);
   const [month, setMonth] = useState(() => new Date());
   const [startDate, setStartDate] = useState<string | null>(null);
+  const [endDate, setEndDate] = useState<string | null>(null);
+  const [startTime, setStartTime] = useState("00:00:00");
+  const [endTime, setEndTime] = useState("23:59:59");
+  const [isTimePickerOpen, setIsTimePickerOpen] = useState(false);
+  const [selectedTime, setSelectedTime] = useState("00:00:00");
   const [availableDateRange, setAvailableDateRange] =
     useState<TestResultDateRange | null>(null);
   const [dateRangeError, setDateRangeError] = useState(false);
+  const [validationError, setValidationError] =
+    useState<string | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -153,6 +167,8 @@ function DateRangeButton({
   }, [isOpen, applicationId]);
 
   const { from, to } = dateRange;
+  const localFrom = toLocalDateString(from);
+  const localTo = toLocalDateString(to);
   const hasRange = from !== "" && to !== "";
 
   const year = month.getFullYear();
@@ -163,25 +179,86 @@ function DateRangeButton({
 
   function closeCalendar() {
     setIsOpen(false);
+    setIsTimePickerOpen(false);
     setStartDate(null);
+    setEndDate(null);
+    setStartTime("00:00:00");
+    setEndTime("23:59:59");
+    setSelectedTime("00:00:00");
+    setValidationError(null);
+
     buttonRef.current?.focus();
   }
+  function selectToday() {
+    const now = new Date();
+    const start = new Date(now);
 
-  function selectDate(date: string) {
-    if (startDate === null) {
-      setStartDate(date);
-      return;
-    }
+    start.setHours(0, 0, 0, 0);
 
-    onDateRangeChange(
-      date < startDate
-        ? { from: date, to: startDate }
-        : { from: startDate, to: date },
-    );
+    onDateRangeChange({
+      from: start.toISOString(),
+      to: now.toISOString(),
+    });
 
     closeCalendar();
   }
 
+  function selectDate(date: string) {
+    if (startDate === null || endDate !== null) {
+      setStartDate(date);
+      setEndDate(null);
+      setSelectedTime("00:00:00");
+    } else {
+      setEndDate(date);
+      setSelectedTime("23:59:59");
+    }
+
+    setIsTimePickerOpen(true);
+  }
+  function cancelTimeSelection() {
+    setIsTimePickerOpen(false);
+
+    if (endDate !== null) {
+      setEndDate(null);
+    } else {
+      setStartDate(null);
+    }
+  }
+
+  function confirmTimeSelection() {
+    if (startDate === null || selectedTime === "") {
+      return;
+    }
+
+    setValidationError(null);
+
+    if (endDate === null) {
+      setStartTime(selectedTime);
+      setIsTimePickerOpen(false);
+      return;
+    }
+
+    const selectedRange = {
+      from: `${startDate}T${startTime}`,
+      to: `${endDate}T${selectedTime}`,
+    };
+
+    if (!isValidDateRange(selectedRange)) {
+      setValidationError(
+        "The end date and time must be after the start date and time."
+      );
+      return;
+    }
+
+    const timestampRange = toTimestampDateRange(selectedRange);
+
+    setEndTime(selectedTime);
+    setIsTimePickerOpen(false);
+
+    onDateRangeChange(timestampRange);
+
+    closeCalendar();
+  }
   return (
     <div
       className="relative"
@@ -213,12 +290,15 @@ function DateRangeButton({
           <path d="M16 3v4M8 3v4M3 10h18" />
         </svg>
 
+
         <span>
           <span className="block text-xs font-semibold uppercase tracking-wide text-slate-500">
             Date / Date range
           </span>
           <span className="mt-1 block text-sm text-slate-900">
-            {hasRange ? `${from} – ${to}` : "Select date range"}
+            {hasRange
+              ? `${formatDateTime(from)} – ${formatDateTime(to)}`
+              : "Select date range"}
           </span>
         </span>
 
@@ -266,6 +346,7 @@ function DateRangeButton({
             </button>
           </div>
 
+
           {dateRangeError ? (
             <p role="alert">Could not load available dates.</p>
           ) : availableDateRange === null ? (
@@ -283,12 +364,24 @@ function DateRangeButton({
             {startDate ? "Select an end date" : "Select a start date"}
           </p>
 
+          <button
+            type="button"
+            onClick={selectToday}
+            className="mx-auto mb-2 block text-xs font-medium
+               text-black hover:underline cursor-pointer"
+          >
+            Today
+          </button>
+
           <div className="grid grid-cols-7 gap-1 text-center text-sm">
+
+
             {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map((day) => (
               <span key={day} className="text-xs text-slate-500">
                 {day}
               </span>
             ))}
+
 
             {Array.from({ length: emptyCells }, (_, index) => (
               <span key={`empty-${index}`} aria-hidden="true" />
@@ -299,14 +392,22 @@ function DateRangeButton({
               const monthNumber = String(monthIndex + 1).padStart(2, "0");
               const dayNumber = String(day).padStart(2, "0");
               const date = `${year}-${monthNumber}-${dayNumber}`;
+              const now = new Date();
+
+              const isToday =
+                year === now.getFullYear() &&
+                monthIndex === now.getMonth() &&
+                day === now.getDate();
 
               const isSelected =
                 startDate !== null
-                  ? date === startDate
-                  : hasRange && (date === from || date === to);
+                  ? date === startDate || date === endDate
+                  : hasRange && (date === localFrom || date === localTo);
 
               const isInRange =
-                startDate === null && hasRange && date > from && date < to;
+                startDate !== null
+                  ? endDate !== null && date > startDate && date < endDate
+                  : hasRange && date > localFrom && date < localTo;
 
               return (
                 <button
@@ -315,19 +416,70 @@ function DateRangeButton({
                   aria-label={date}
                   aria-pressed={isSelected}
                   onClick={() => selectDate(date)}
-                  className={`h-8 rounded ${
-                    isSelected
-                      ? "bg-slate-900 text-white"
+                  className={`h-8 rounded ${isSelected
+                    ? "bg-slate-900 text-white"
+                    : isToday
+                      ? "bg-gray-200 text-slate-900"
                       : isInRange
                         ? "bg-slate-100 text-slate-900"
                         : "text-slate-700 hover:bg-slate-100"
-                  }`}
+                    }`}
                 >
                   {day}
                 </button>
               );
             })}
           </div>
+          {isTimePickerOpen && (
+            <div className="absolute inset-0 z-30 flex items-center
+                    justify-center rounded-xl bg-black/20">
+
+              <div className="w-60 rounded-xl bg-white p-4 shadow-lg">
+
+                <h3 className="mb-3 text-center text-sm font-semibold">
+                  {endDate === null
+                    ? "Select start time"
+                    : "Select end time"}
+                </h3>
+
+                <TimePicker
+                  value={selectedTime}
+                  onChange={setSelectedTime}
+                />
+                <p className="mt-2 text-center text-xs text-slate-500">
+                  Local time ({Intl.DateTimeFormat().resolvedOptions().timeZone})
+                </p>
+                {validationError && (
+                  <p
+                    role="alert"
+                    className="mt-2 text-xs text-red-600"
+                  >
+                    {validationError}
+                  </p>
+                )}
+                <div className="mt-4 flex justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={cancelTimeSelection}
+                    className="rounded-lg border border-slate-200
+                   px-3 py-2 text-sm hover:bg-slate-100"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={confirmTimeSelection}
+                    className="rounded-lg bg-slate-900 px-3 py-2
+                   text-sm text-white hover:bg-slate-700"
+                  >
+                    Confirm
+                  </button>
+                </div>
+
+              </div>
+            </div>
+          )}
         </div>
       )}
     </div>

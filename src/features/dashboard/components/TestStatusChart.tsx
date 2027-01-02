@@ -1,6 +1,8 @@
 import Card from "../../common/components/Card";
 import type { TestStatusCount } from "../types/TestStatusCount";
 import {STATUS_COLORS} from "../../common/constants/statusColors";
+import TestResultsEmptyState from "../../common/components/TestResultsEmptyState";
+import type { DateRange } from "../../common/types/TestResultFilterTypes";
 
 import {
     PieChart,
@@ -9,12 +11,24 @@ import {
     ResponsiveContainer
 } from "recharts";
 
-export default function TestStatusChart({testStatusCounts,}: {testStatusCounts: TestStatusCount[];
+export default function TestStatusChart({
+    testStatusCounts,
+    dateRange,
+}: {
+    testStatusCounts: TestStatusCount[];
+    dateRange: DateRange;
 }) {
 
     if (testStatusCounts.length === 0) {
-        return <Card>No test results available.</Card>;
-    }
+    return (
+        <Card
+            title="Test status overview"
+            description="Latest execution per test case"
+        >
+            <TestResultsEmptyState dateRange={dateRange} />
+        </Card>
+    );
+}
 
     const totalTests = testStatusCounts.reduce(
         (total, testStatusCount) => total + testStatusCount.count,
